@@ -58,6 +58,16 @@
         <!-- Main Content -->
         <main class="account-main">
           <div class="dashboard-content">
+             <!-- Credit Limit Section -->
+             <section class="credit-section mb-8" v-if="!creditLoading">
+                <CreditLimitCard :data="creditLimitData" />
+             </section>
+
+             <!-- Recent Orders Section -->
+             <section class="recent-orders-section mb-8" v-if="!ordersLoading">
+                <RecentOrders :orders="recentOrders" />
+             </section>
+
             <!-- Aging Bucket Section -->
             <section class="aging-section mb-8">
               <div class="section-header-left">
@@ -120,6 +130,18 @@ const {
     setActiveBucket
 } = useAgingReport()
 
+const {
+    creditLimitData,
+    loading: creditLoading,
+    fetchCreditLimit
+} = useCreditLimit()
+
+const {
+    recentOrders,
+    loading: ordersLoading,
+    fetchRecentOrders
+} = useRecentOrders()
+
 // Helpers
 const currentPath = computed(() => route.path)
 const userInitials = computed(() => {
@@ -144,11 +166,18 @@ const handleLogout = async () => {
 
 // Data Fetching Logic
 const loadDashboardData = async () => {
+    // Parallel fetch for dashboard data
+    const promises = []
+    
     if (agingBuckets.value.length === 0) {
-        await fetchAgingReport()
+        promises.push(fetchAgingReport())
     }
-    // Always fetch latest invoices on mount to ensure freshness
-    await fetchInvoices(1)
+    
+    promises.push(fetchCreditLimit())
+    promises.push(fetchRecentOrders())
+    promises.push(fetchInvoices(1))
+    
+    await Promise.all(promises)
 }
 
 onMounted(async () => {
